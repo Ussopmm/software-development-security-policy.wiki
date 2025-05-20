@@ -85,10 +85,7 @@ Users can access resources they should not be authorized for, can lead to unauth
 ## **5.4 API abuse** <br>
 **API abuse** arises when APIs are not secured properly, allowing attackers to misuse them for unintended purposes, resulting in data leakage, service disruption, or unauthorized control of systems.
 
-## **5.5 DDoS** <br>
-**Distributed Denial of Service** (DDoS) attacks overwhelm a system’s resources, making it unavailable to legitimate users, causing service interruptions, reputational damage, and financial loss
-
-## **5.6 CSRF** <br>
+## **5.5 CSRF** <br>
 **Cross-Site Request Forgery** (CSRF) forces authenticated users to perform unintended actions, which could compromise account security, trigger unauthorized transactions, or allow attackers to take control of user accounts.
 
 ## **6. Secure Development Best Practices**
