@@ -94,7 +94,7 @@ Users can access resources they should not be authorized for, can lead to unauth
 ## **6. Secure Development Best Practices**
 To mitigate common vulnerabilities and reduce attack surfaces, developers should follow these secure coding practices consistently throughout the software development lifecycle. Each practice below contributes to protecting sensitive data, enforcing access control, and preventing exploitation of known security weaknesses.
 
-## **6.1 Use Parameterized Queries and ORMs** <br>
+### **6.1 Use Parameterized Queries and ORMs** <br>
 Always use parameterized (prepared) statements or Object-Relational Mapping (ORM) frameworks to interact with databases. This prevents SQL Injection by separating code from user input.
 Example:
 ```
@@ -107,7 +107,7 @@ ResultSet rs = stmt.executeQuery();
 User user = userRepository.findByEmail(userInputEmail);
 ```
 
-## **6.2 Password Hashing and Secure Storage**
+### **6.2 Password Hashing and Secure Storage**
 Never store passwords in plaintext. Use strong, slow hashing algorithms like bcrypt, scrypt, or Argon2, and always apply a unique salt.
 Example:
 ```
@@ -119,3 +119,142 @@ user.setPassword(hashedPassword);
 saveUser(user);
 ```
 
+### **6.3 Limit Login Attempts**
+Protect authentication endpoints from brute force attacks by limiting failed login attempts per user or IP. <br>
+<br>
+Example: <br>
+Track failed login attempts (in cache or DB), create a boolean value that is false by default (it will be responsible for blocking the user) in the DB.
+Set a condition to check the total number of attempts,
+and if it is greater than a certain constant, block the user and set another condition that will check whether the user is blocked or not.
+```
+try {
+  User user = getByUsername(username);
+  if (isLocked(user)) {
+  throw new Exception("User is locked");
+  }
+  // authentication user code....
+
+} catch (Exception ex) {
+  int counter = user.getLoginAttempts();
+  if (counter >= 5) {
+    lockUser(user);
+  }
+  throw new Exception("Failed to Login");
+}
+```
+
+### **6.4 Use DTOs Instead of Direct Entity Exposure**
+Never expose internal database entities (JPA/Hibernate objects) directly to the client. Use DTOs (Data Transfer Objects) to shape and control what data is exposed or accepted. <br> <br>
+Example:
+```
+class UserEntity {
+    Long id;
+    String username;
+    String fullName;
+    String password; // should not be exposed
+    String email;
+    String role;
+}
+
+class UserDTO {
+    String username;
+    String fullName;
+    String email;
+}
+```
+
+### **6.5 Role Management and Access Filtering**
+Clearly define user roles and permissions. Always validate role-based access, especially in sensitive operations.
+<br> <br>
+Example:
+```
+if (editedUser.role == "SUPERADMIN") {
+   throw new AccessDeniedException("Insufficient privileges");
+}
+```
+### **6.6 Do Not Return Detailed Errors to Clients**
+Error messages should be clear but not expose internal implementation details, stack traces, or database schema.
+
+**Bad:**
+```
+User with such username does not exist
+```
+```
+Password is incorrect
+```
+**Good**
+```
+Authorization error
+```
+### **6.7 Never Use GET for State-Changing Operations**
+GET requests should be **idempotent and safe**, meaning they should not modify application state. GET method only responsible for transferring information
+
+**Bad**
+```
+GET /delete-account?id=123
+```
+**Good**
+```
+DELETE /delete-account?id=123
+```
+### **6.8 Logging and Monitoring**
+Log security-relevant events such as failed logins, suspicious access attempts, privilege changes, etc. Use centralized logging and alerting systems.
+Best practices: 
+```
+Avoid logging sensitive data like passwords or JWTs
+```
+```
+Use log levels (INFO, WARN, ERROR) appropriately
+```
+```
+Monitor logs for brute force patterns or privilege misuse
+```
+
+### **6.9 Use JWT with Caution**
+JWTs (JSON Web Tokens) are useful for stateless authentication. However, they must be signed with a secure key and handled carefully to avoid token reuse or tampering.
+Best practice: 
+```
+1.Set short expiration (exp claim)
+2.Store securely (prefer HttpOnly cookies over localStorage)
+3.Validate signature and issuer
+```
+
+### **6.10 Session Management**
+Ensure sessions are securely created, maintained, and invalidated. Use secure cookies, rotate session IDs on login, and expire sessions after inactivity.
+Best practice:
+```
+1.Set session timeout (e.g., 15 minutes of inactivity)
+2.Use **HttpOnly**, **Secure**, and **SameSite=Strict **cookie flags
+3.Invalidate session on logout
+```
+### **6.11 Use CSRF Tokens (When Applicable)**
+Protect state-changing operations (e.g., form submissions) in web apps by embedding and validating CSRF tokens.
+<br> <br>
+Example (Spring Boot):
+```
+<input type="hidden" name="_csrf" value="${_csrf.token}">
+```
+### **6.12 Secure Code Review & Static Analysis**
+1.All code must undergo peer review with a focus on secure coding.
+2.Use static analysis tools like SonarQube or SpotBugs to detect security flaws.
+
+### **6.13 Secure Use of Dependencies**
+Regularly update third-party libraries and monitor known vulnerabilities via tools like **OWASP Dependency-Check**. Avoid outdated or unmaintained libraries.
+
+## **7. Alignment with Security Standards**
+To ensure that this policy is aligned with industry best practices and recognized security frameworks, it follows the guidelines and concepts outlined in the following sources: 
+### **7.1 OWASP Top 10**
+A widely accepted list of the most critical web application security risks. This policy specifically addresses vulnerabilities such as **A1: Injection, A2: Broken Authentication, A5: Security Misconfiguration, A7: Cross-Site Scripting (XSS), A8: Insecure Deserialization**
+More: [https://owasp.org/www-project-top-ten/]
+(https://owasp.org/www-project-top-ten/)
+
+### **CWE (Common Weakness Enumeration)**
+Where appropriate, this policy references CWE IDs for clarity and further research. 
+<br> <br>
+Example:
+```
+1.SQL Injection → CWE-89
+2.Cross-Site Request Forgery → CWE-352
+3.Broken Access Control → CWE-284
+```
+More: [https://cwe.mitre.org/](https://cwe.mitre.org/)
